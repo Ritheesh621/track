@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0a0e1a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="RunTrack">
+  <meta name="description"
+    content="Track your jogs with GPS — distance, speed, pace, and calories burned in real-time.">
+  <title>RunTrack — Fitness Tracker</title>
+
+  <link rel="manifest" href="manifest.json">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@600;700;800&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+  <!-- ===== MAP ===== -->
+  <div id="map"></div>
+
+  <!-- ===== TOP BAR ===== -->
+  <header class="top-bar">
+    <div class="app-brand">
+      <span class="brand-icon">🏃</span>
+      <span class="brand-name">Run<span class="accent">Track</span></span>
+    </div>
+    <div class="top-actions">
+      <button id="btn-chart" class="icon-btn" aria-label="Weekly Stats" title="7-Day Stats">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round">
+          <rect x="3" y="12" width="4" height="9" />
+          <rect x="10" y="7" width="4" height="14" />
+          <rect x="17" y="3" width="4" height="18" />
+        </svg>
+      </button>
+      <button id="btn-history" class="icon-btn" aria-label="History" title="Workout History">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10" />
+          <polyline points="12 6 12 12 16 14" />
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- ===== STATS CARDS ===== -->
+  <div class="stats-row">
+    <div class="stat-card">
+      <span class="stat-label">Distance</span>
+      <span class="stat-value" id="stat-distance">0.00</span>
+      <span class="stat-unit">km</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-label">Speed</span>
+      <span class="stat-value" id="stat-speed">0.0</span>
+      <span class="stat-unit">km/h</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-label">Pace</span>
+      <span class="stat-value" id="stat-pace">0:00</span>
+      <span class="stat-unit">min/km</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-label">Calories</span>
+      <span class="stat-value" id="stat-calories">0</span>
+      <span class="stat-unit">kcal</span>
+    </div>
+  </div>
+
+  <!-- ===== TIMER ===== -->
+  <div class="timer-bar glass">
+    <span id="timer">00:00:00</span>
+  </div>
+
+  <!-- ===== CONTROLS ===== -->
+  <div class="controls-panel">
+    <div class="body-inputs" id="body-section">
+      <div class="metric-input glass">
+        <label for="weight">Weight</label>
+        <div class="metric-field">
+          <input type="number" id="weight" value="70" min="30" max="250" step="1">
+          <span>kg</span>
+        </div>
+      </div>
+      <div class="metric-input glass">
+        <label for="height">Height</label>
+        <div class="metric-field">
+          <input type="number" id="height" value="170" min="100" max="250" step="1">
+          <span>cm</span>
+        </div>
+      </div>
+    </div>
+    <div class="action-buttons">
+      <button id="btn-start" class="action-btn primary-btn">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor">
+          <polygon points="5 3 19 12 5 21 5 3" />
+        </svg>
+        <span>Start</span>
+      </button>
+      <button id="btn-pause" class="action-btn warn-btn hidden">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor">
+          <rect x="6" y="4" width="4" height="16" />
+          <rect x="14" y="4" width="4" height="16" />
+        </svg>
+        <span>Pause</span>
+      </button>
+      <button id="btn-resume" class="action-btn primary-btn hidden">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor">
+          <polygon points="5 3 19 12 5 21 5 3" />
+        </svg>
+        <span>Resume</span>
+      </button>
+      <button id="btn-stop" class="action-btn danger-btn hidden">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor">
+          <rect x="4" y="4" width="16" height="16" rx="2" />
+        </svg>
+        <span>Stop</span>
+      </button>
+    </div>
+    <button id="btn-demo" class="demo-btn glass">
+      <span>🎮</span> Demo Mode
+    </button>
+  </div>
+
+  <!-- ===== WORKOUT SUMMARY REPORT ===== -->
+  <div class="summary-overlay hidden" id="summary-overlay">
+    <div class="summary-modal glass">
+      <h2>🎉 Workout Complete!</h2>
+      <div class="summary-grid">
+        <div class="summary-stat full-width">
+          <span class="summary-label">Total Distance</span>
+          <span class="summary-value big" id="sum-distance">—</span>
+        </div>
+        <div class="summary-stat">
+          <span class="summary-label">Duration</span>
+          <span class="summary-value" id="sum-duration">—</span>
+        </div>
+        <div class="summary-stat">
+          <span class="summary-label">Calories Burned</span>
+          <span class="summary-value cal" id="sum-calories">—</span>
+        </div>
+        <div class="summary-divider"></div>
+        <div class="summary-stat">
+          <span class="summary-label">Avg Speed</span>
+          <span class="summary-value" id="sum-avg-speed">—</span>
+        </div>
+        <div class="summary-stat">
+          <span class="summary-label">Max Speed</span>
+          <span class="summary-value" id="sum-max-speed">—</span>
+        </div>
+        <div class="summary-stat">
+          <span class="summary-label">Min Speed</span>
+          <span class="summary-value" id="sum-min-speed">—</span>
+        </div>
+        <div class="summary-stat">
+          <span class="summary-label">Avg Pace</span>
+          <span class="summary-value" id="sum-pace">—</span>
+        </div>
+      </div>
+      <button id="btn-close-summary" class="action-btn primary-btn" style="margin-top:20px;width:100%;">Done</button>
+    </div>
+  </div>
+
+  <!-- ===== 7-DAY CHART PANEL ===== -->
+  <div class="chart-overlay hidden" id="chart-overlay">
+    <div class="chart-panel glass">
+      <div class="chart-header">
+        <h2>📊 Weekly Stats</h2>
+        <button id="btn-close-chart" class="icon-btn" aria-label="Close">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+      <div class="chart-tabs">
+        <button class="chart-tab active" data-chart="calories">🔥 Calories</button>
+        <button class="chart-tab" data-chart="distance">📏 Distance</button>
+      </div>
+      <div class="chart-container">
+        <canvas id="weekly-chart"></canvas>
+      </div>
+      <div class="chart-summary" id="chart-summary"></div>
+    </div>
+  </div>
+
+  <!-- ===== HISTORY PANEL ===== -->
+  <div class="history-overlay hidden" id="history-overlay">
+    <div class="history-panel glass">
+      <div class="history-header">
+        <h2>Workout History</h2>
+        <button id="btn-close-history" class="icon-btn" aria-label="Close">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+      <div class="history-list" id="history-list">
+        <p class="empty-history">No workouts yet. Start running! 🏃‍♂️</p>
+      </div>
+      <button id="btn-clear-history" class="clear-btn hidden">Clear All History</button>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="app.js"></script>
+</body>
+
+</html>
